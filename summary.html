@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Summary{% endblock %}
+{% block content %}
+<div class="card">
+  <h3>Expense Summary</h3>
+  <p>Total: {{ total }} Ksh</p>
+  <table>
+    <thead><tr><th>Category</th><th>Total</th></tr></thead>
+    <tbody>
+      {% for row in summary %}
+      <tr><td>{{ row['category'] }}</td><td>{{ row['total'] }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% block title %}Admin Dashboard{% endblock %}
+{% block content %}
+<div class="dashboard-container">
+  <div class="dashboard-header">
+    <h2>Welcome Admin, {{ session.username }}!</h2>
+    <div class="card total-users">
+      <h3>Total Users</h3>
+      <p>{{ users|length }}</p>
+    </div>
+    <div class="card total-expenses">
+      <h3>Total Expenses</h3>
+      <p>{{ total }} Ksh</p>
+    </div>
+    <div class="card category-count">
+      <h3>Categories Tracked</h3>
+      <p id="category-count">Loading...</p>
+    </div>
+  </div>
+
+  <div style="margin:10px 0;">
+    <a href="{{ url_for('summary') }}" class="btn-primary">View Summary</a>
+  </div>
+
+  <div class="expenses-chart card">
+    <h3>Expenses by Category</h3>
+    <canvas id="adminExpenseChart"></canvas>
+  </div>
+
+  <div class="user-management card">
+    <h3>Manage Users</h3>
+    <table>
+      <thead><tr><th>ID</th><th>Username</th><th>Role</th><th>Actions</th></tr></thead>
+      <tbody>
+        {% for user in users %}
+        <tr>
+          <td>{{ user['id'] }}</td>
+          <td>{{ user['username'] }}</td>
+          <td>{{ user['role'] }}</td>
+          <td>
+            <a href="{{ url_for('change_password', uid=user['id']) }}" class="btn btn-primary">Change Password</a>
+            {% if user['id'] != 0 %}
+            <a href="{{ url_for('delete_user', uid=user['id']) }}" class="btn btn-danger">Delete</a>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="floating-chatbot" id="adminChatbot">
+    <div class="chatbot-header" id="adminChatbotToggle">💬 Chatbot</div>
+    <div class="chatbot-body" style="display:none;">
+      <div id="adminChatReplies" class="chat-replies"></div>
+      <input type="text" id="adminChatMsg" placeholder="Ask me about all expenses...">
+      <button id="adminSendChat" class="btn-primary">Send</button>
+    </div>
+  </div>
+
+</div>
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+document.addEventListener("DOMContentLoaded", function(){
+  const adminChartElem = document.getElementById("adminExpenseChart");
+  const categoryCountElem = document.getElementById("category-count");
+  if(adminChartElem){
+    fetch("{{ url_for('get_admin_expenses') }}")
+      .then(res=>res.json())
+      .then(data=>{
+        categoryCountElem.textContent = data.categories.length || 0;
+        new Chart(adminChartElem, {
+          type:'pie',
+          data:{ labels: data.categories, datasets:[{ data: data.amounts, borderWidth:1 }]},
+          options:{ responsive:true }
+        });
+      }).catch(()=>{ categoryCountElem.textContent = 0; });
+  }
+});
+</script>
+{{ super() }}
+{% endblock %}
+{% endblock %}

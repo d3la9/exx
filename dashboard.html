@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<div class="dashboard-container">
+
+  <div class="dashboard-header">
+    <h2>Welcome, {{ session.username }}!</h2>
+    <div class="card total-spending">
+      <h3>Total Spending</h3>
+      <p>{{ total }} Ksh</p>
+    </div>
+    <div class="card category-count">
+      <h3>Total Categories</h3>
+      <p>{{ rows | map(attribute=1) | unique | list | length }}</p>
+    </div>
+    <div class="card total-expenses">
+      <h3>Total Expenses</h3>
+      <p>{{ rows|length }}</p>
+    </div>
+  </div>
+
+  <div style="margin:10px 0;">
+    <a href="{{ url_for('summary') }}" class="btn-primary">View Summary</a>
+  </div>
+
+  <div class="add-expense card">
+    <h3>Add Expense</h3>
+    <form method="POST" action="{{ url_for('add_expense') }}">
+      <input type="number" step="0.01" name="amount" placeholder="Amount" required>
+      <input type="text" name="category" placeholder="Category" required>
+      <input type="text" name="description" placeholder="Description (optional)">
+      <button type="submit" class="btn-primary">Add</button>
+    </form>
+  </div>
+
+  <div class="expenses-table card">
+    <h3>Your Expenses</h3>
+    <table>
+      <thead>
+        <tr>
+          <th>Amount (Ksh)</th>
+          <th>Category</th>
+          <th>Description</th>
+          <th>Date</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in rows %}
+        <tr>
+          <td>{{ row['amount'] }}</td>
+          <td>{{ row['category'] }}</td>
+          <td>{{ row['description'] or '' }}</td>
+          <td>{{ row['added_on'] }}</td>
+          <td>
+            <a href="{{ url_for('edit_expense', eid=row['id']) }}" class="btn-primary">Edit</a>
+            <form method="POST" action="{{ url_for('delete_expense', eid=row['id']) }}" style="display:inline;">
+              <button type="submit" class="delete-btn">Delete</button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="expenses-chart card">
+    <h3>Expenses by Category</h3>
+    <canvas id="expenseChart"></canvas>
+  </div>
+</div>
+
+<div class="floating-chatbot" id="userChatbot">
+  <div class="chatbot-header" id="userChatbotToggle">💬 Chatbot</div>
+  <div class="chatbot-body" style="display:none;">
+    <div id="userChatReplies" class="chat-replies"></div>
+    <div class="chat-input-area">
+      <input type="text" id="userChatMsg" placeholder="Ask me about your expenses...">
+      <button id="userSendChat" class="btn-primary">Send</button>
+    </div>
+  </div>
+</div>
+
+
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+document.addEventListener("DOMContentLoaded", function(){
+  // build data object from template rows via JS fallback (server fills table)
+  const ctx = document.getElementById("expenseChart");
+  if(ctx) {
+    const data = {};
+    {% for row in rows %}
+      if(data["{{ row['category'] }}"] === undefined) { data["{{ row['category'] }}"] = 0; }
+      data["{{ row['category'] }}"] += {{ row['amount'] }};
+    {% endfor %}
+    new Chart(ctx, {
+      type: 'pie',
+      data: {
+        labels: Object.keys(data),
+        datasets: [{ label:'Expenses by Category', data:Object.values(data), borderWidth:1 }]
+      },
+      options: { responsive:true }
+    });
+  }
+});
+</script>
+{{ super() }}
+{% endblock %}
+{% endblock %}
